@@ -122,23 +122,23 @@
         android:orientation="vertical"
         android:gravity="center_horizontal">
 
-        <!-- 空状态下的次要入口（家长登录），平时隐藏 -->
+        <Button
+            android:id="@+id/primaryAction"
+            android:layout_width="@dimen/tv_action_column"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
+            android:textSize="24sp" />
+
+        <!-- 次要入口放在主按钮下面：有余额时是「先去看电视」，空状态下是「家长登录」，平时隐藏 -->
         <Button
             android:id="@+id/secondaryAction"
             style="@style/Widget.StudyCloud.Button.Text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:minHeight="48dp"
             android:textSize="20sp"
             android:visibility="gone" />
-
-        <Button
-            android:id="@+id/primaryAction"
-            android:layout_width="@dimen/tv_action_column"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:minHeight="56dp"
-            android:textSize="24sp" />
     </LinearLayout>
 
 </LinearLayout>

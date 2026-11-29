@@ -23,7 +23,7 @@
         android:fillViewport="true"
         android:scrollbars="none"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/secondaryAction"
+        app:layout_constraintBottom_toTopOf="@id/primaryAction"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
@@ -121,7 +121,17 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 空状态下的次要入口（家长登录），平时隐藏 -->
+    <Button
+        android:id="@+id/primaryAction"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:minHeight="56dp"
+        android:textSize="24sp"
+        app:layout_constraintBottom_toTopOf="@id/secondaryAction"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- 次要入口放在主按钮下面：有余额时是「先去看电视」，空状态下是「家长登录」，平时隐藏 -->
     <Button
         android:id="@+id/secondaryAction"
         style="@style/Widget.StudyCloud.Button.Text"
@@ -130,16 +140,6 @@
         android:minHeight="48dp"
         android:textSize="20sp"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/primaryAction"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-    <Button
-        android:id="@+id/primaryAction"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:minHeight="56dp"
-        android:textSize="24sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
