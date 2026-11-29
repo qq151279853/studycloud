@@ -138,7 +138,7 @@ class QuizActivity : AppCompatActivity() {
         val extraDue = app.gate.extraPool().dueCount
         val roundComplete = round.normalCount >= rules.questionsPerRound
 
-        answeringExtra = picker.isExtra(extraDue, roundComplete)
+        answeringExtra = picker.isExtra(extraDue, roundComplete, roundStarted = round.normalCount > 0)
 
         val question = picker.pick(pool, askedIds, extraDue, extra = answeringExtra)
 
@@ -334,6 +334,11 @@ class QuizActivity : AppCompatActivity() {
         app.gate.onAnswered(answered)
         round = round.with(answered)
 
+        // 这组普通题刚做完：按这组的错题数决定要不要追加加练题，加练题紧接着就出
+        if (!answeringExtra && round.normalCount == app.gate.rules.questionsPerRound) {
+            app.gate.onRoundFinished(round)
+        }
+
         if (result.needsReview) {
             submitForReview(question, answer)
         }
@@ -495,10 +500,13 @@ class QuizActivity : AppCompatActivity() {
             RoundOutcome.Failed -> {
                 // 没通过就重新开一组，加练池不清零。要告诉孩子为什么还得继续答，
                 // 否则看起来就是「答完 5 题什么都没发生」
-                binding.verdict.text = getString(R.string.quiz_round_failed, round.correctCount, app.gate.rules.requiredCorrect)
+                val extraDue = app.gate.extraPool().dueCount
+                binding.verdict.text = getString(R.string.quiz_round_failed, round.correctCount, app.gate.rules.requiredCorrect) +
+                    if (extraDue > 0) getString(R.string.quiz_round_failed_extra, extraDue) else ""
                 setVerdictTone(VerdictTone.WARNING)
                 round = RoundState(UUID.randomUUID().toString())
                 askedIds.clear()
+                flushEvents()
                 return true
             }
 

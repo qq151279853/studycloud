@@ -33,7 +33,7 @@ data class DayLedger(
     val roundsPassed: Int = 0,
 )
 
-/** 加练池。跨天、跨重启保留。 */
+/** 加练池。跨天、跨重启保留。[wrongStreak] 已不再使用：错题改为按组统计（GateEngine.onRoundFinished），字段只为兼容旧库保留。 */
 data class ExtraPool(
     val wrongStreak: Int = 0,
     val dueCount: Int = 0,
@@ -103,6 +103,9 @@ data class RoundState(
     val correctCount: Int get() = answered.count { it.correct && !it.isExtra }
 
     val normalCount: Int get() = answered.count { !it.isExtra }
+
+    /** 这组普通题里答错的数量，加练题不算。 */
+    val wrongCount: Int get() = answered.count { !it.correct && !it.isExtra }
 
     /** 当前连续答对的题目，答错即清零。 */
     val streakQuestions: List<AnsweredQuestion>

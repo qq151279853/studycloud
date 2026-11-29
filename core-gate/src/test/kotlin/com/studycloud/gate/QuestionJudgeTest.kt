@@ -122,6 +122,8 @@ class QuestionJudgeTest {
         assertFalse(picker.isExtra(extraDue = 2, roundComplete = false))
         assertTrue(picker.isExtra(extraDue = 2, roundComplete = true))
         assertFalse(picker.isExtra(extraDue = 0, roundComplete = true))
+        assertTrue(picker.isExtra(extraDue = 2, roundComplete = false, roundStarted = false))
+        assertFalse(picker.isExtra(extraDue = 0, roundComplete = false, roundStarted = false))
     }
 
     @Test

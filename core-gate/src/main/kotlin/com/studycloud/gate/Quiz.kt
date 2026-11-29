@@ -136,5 +136,10 @@ class QuestionPicker(private val random: Random = Random.Default) {
         return source.randomOrNull(random)
     }
 
-    fun isExtra(extraDue: Int, roundComplete: Boolean): Boolean = roundComplete && extraDue > 0
+    /**
+     * 池里有加练题时，这组做完就出；上一组没通过而重开新组时（还一道没答）也先把欠的加练题做完，
+     * 不能把它们一直推到下一次通过之后。
+     */
+    fun isExtra(extraDue: Int, roundComplete: Boolean, roundStarted: Boolean = true): Boolean =
+        extraDue > 0 && (roundComplete || !roundStarted)
 }

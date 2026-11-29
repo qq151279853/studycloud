@@ -255,6 +255,27 @@ class GateEngineTest {
         assertTrue(gate.drainEvents().isEmpty())
     }
 
+    // 一组里答错达到阈值（默认 3）才追加加练题，错题不跨组累计，加练题答错也不追加
+    @Test
+    fun `extra questions are added per round when the wrong threshold is met`() {
+        val (gate, _) = engine()
+
+        val twoWrong = RoundState("r1", (0 until 5).map { AnsweredQuestion("q$it", correct = it >= 2, difficulty = 2) })
+        gate.onRoundFinished(twoWrong)
+        assertEquals(0, gate.extraPool().dueCount)
+        assertTrue(gate.drainEvents().isEmpty())
+
+        val threeWrong = RoundState("r2", (0 until 5).map { AnsweredQuestion("q$it", correct = it >= 3, difficulty = 2) })
+        gate.onRoundFinished(threeWrong)
+        assertEquals(2, gate.extraPool().dueCount)
+        assertEquals(listOf(GateEvent.ExtraAdded(2)), gate.drainEvents())
+
+        gate.onAnswered(AnsweredQuestion("extra1", correct = false, difficulty = 2, isExtra = true))
+        assertEquals(2, gate.extraPool().dueCount)
+        gate.onAnswered(AnsweredQuestion("extra1", correct = true, difficulty = 2, isExtra = true))
+        assertEquals(1, gate.extraPool().dueCount)
+    }
+
     // 家长在后台解除管控：余额为 0 也不弹题，看电视也不扣时长；恢复后照常
     @Test
     fun `suspended control neither prompts nor consumes`() {

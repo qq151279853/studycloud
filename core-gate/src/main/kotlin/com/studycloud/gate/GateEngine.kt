@@ -135,25 +135,24 @@ class GateEngine(
         PlayMode.FREE -> RoundOutcome.InProgress
     }
 
-    /** 记录一次作答，维护加练池。 */
+    /** 记录一次作答：加练题答对就从池里减一道。答错不在这里累计，错题按组算，见 [onRoundFinished]。 */
     fun onAnswered(answer: AnsweredQuestion) {
+        if (!answer.correct || !answer.isExtra) return
+
         val pool = store.loadExtraPool()
+        if (pool.dueCount > 0) store.saveExtraPool(pool.copy(dueCount = pool.dueCount - 1))
+    }
 
-        if (answer.correct) {
-            if (answer.isExtra && pool.dueCount > 0) {
-                store.saveExtraPool(pool.copy(dueCount = pool.dueCount - 1))
-            }
-            return
-        }
+    /**
+     * 一组普通题做完（不论通过与否）时调用：这组里答错的题数达到阈值就追加加练题，
+     * 紧接着这组就出。错题只看当前这一组，不跨组累计；加练题本身答错也不再追加。
+     */
+    fun onRoundFinished(round: RoundState) {
+        if (!rules.extraEnabled || round.wrongCount < rules.wrongThreshold) return
 
-        var next = pool.copy(wrongStreak = pool.wrongStreak + 1)
-
-        if (rules.extraEnabled && next.wrongStreak >= rules.wrongThreshold) {
-            next = next.copy(wrongStreak = 0, dueCount = next.dueCount + rules.extraQuestions)
-            pendingEvents += GateEvent.ExtraAdded(rules.extraQuestions)
-        }
-
-        store.saveExtraPool(next)
+        val pool = store.loadExtraPool()
+        store.saveExtraPool(pool.copy(dueCount = pool.dueCount + rules.extraQuestions))
+        pendingEvents += GateEvent.ExtraAdded(rules.extraQuestions)
     }
 
     /**
