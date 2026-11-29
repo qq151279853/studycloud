@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <rect width="320" height="180" fill="#1F5FD6"/>
+  <g transform="translate(22 34) scale(0.86)"><g>
+    <rect x="10" y="42" width="80" height="42" rx="10" fill="#FFFFFF"/>
+    <circle cx="31" cy="42" r="14" fill="#FFFFFF"/>
+    <circle cx="54" cy="34" r="19" fill="#FFFFFF"/>
+    <circle cx="75" cy="43" r="12" fill="#FFFFFF"/>
+    <rect x="45" y="84" width="10" height="6" fill="#FFFFFF"/>
+    <rect x="33" y="89" width="34" height="6" rx="3" fill="#FFFFFF"/>
+    <path d="M34 60l11 11 22-23" fill="none" stroke="#FFB300" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g></g>
+  <text x="120" y="86" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="600" font-size="28" fill="#FFFFFF">StudyCloud</text>
+  <text x="121" y="112" font-family="Microsoft YaHei, Segoe UI, Roboto, sans-serif" font-size="12.5" fill="#D6E2FA">答题赚时长，看电视更安心</text>
+</svg>

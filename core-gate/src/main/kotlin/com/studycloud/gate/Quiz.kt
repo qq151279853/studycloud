@@ -120,13 +120,18 @@ class QuestionPicker(private val random: Random = Random.Default) {
         askedIds: Set<String>,
         extraDue: Int,
         subjects: Set<String> = emptySet(),
+        extra: Boolean = false,
     ): Question? {
         if (pool.isEmpty()) return null
 
-        val candidates = pool.filterNot { it.id in askedIds }
+        // 加练题只抽能当场判对错的题：主观题要等家长批改，永远算不上「答对」，
+        // 抽到就会把加练池卡死，孩子怎么答都解不开。
+        val eligible = if (extra) pool.filterNot { it.needsReview }.ifEmpty { pool } else pool
+
+        val candidates = eligible.filterNot { it.id in askedIds }
 
         // 题库较少时允许重复抽取，否则一组任务永远做不完
-        val source = candidates.ifEmpty { pool }
+        val source = candidates.ifEmpty { eligible }
 
         return source.randomOrNull(random)
     }

@@ -20,8 +20,13 @@ class MediaController(private val context: Context) {
     private var mutedByUs = false
     private var volumeBeforeMute: Int? = null
 
+    /** 上次是我们把播放按停的，答题结束回到视频应用后要替孩子把它按回去 */
+    var pausedByUs = false
+        private set
+
     fun pauseAndMute() {
-        sendPause()
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+        pausedByUs = true
         requestFocus()
 
         if (mutedByUs) {
@@ -50,13 +55,21 @@ class MediaController(private val context: Context) {
         mutedByUs = false
     }
 
-    private fun sendPause() {
-        val down = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE)
-        val up = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE)
+    /**
+     * 让刚才被我们按停的内容继续播。要等答题页真正退到后台、视频应用回到前台后再调，
+     * 否则视频会在答题页底下先响起来。用 MEDIA_PLAY 而不是 PLAY_PAUSE：后者是开关，
+     * 播放器若没理会我们的暂停键，再按一次反而把它停了。
+     */
+    fun resumeIfPausedByUs() {
+        if (!pausedByUs) return
+        pausedByUs = false
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+    }
 
+    private fun sendMediaKey(keyCode: Int) {
         runCatching {
-            audio.dispatchMediaKeyEvent(down)
-            audio.dispatchMediaKeyEvent(up)
+            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
         }
     }
 

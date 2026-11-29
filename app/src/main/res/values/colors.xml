@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 语义色：提示（登录失败、答错）用 warning，答对、解锁用 success。深色模式在 values-night 里另配。 -->
+<resources>
+    <color name="feedback_warning">#B45309</color>
+    <color name="feedback_success">#15803D</color>
+    <!-- 遥控器焦点：按钮底色加深，外加琥珀色焦点环 -->
+    <color name="button_focused">#4527A0</color>
+    <color name="focus_ring">#FFB300</color>
+    <!-- 自适应启动图标底色，与 ic_launcher 全幅版、管理后台 accent 一致 -->
+    <color name="ic_launcher_background">#1F5FD6</color>
+</resources>

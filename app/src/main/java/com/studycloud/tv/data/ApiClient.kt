@@ -58,7 +58,49 @@ class ApiClient(
         return response
     }
 
-    /** 冷启动时静默恢复会话；失败会清除令牌但保留用户名与本地数据。 */
+    /** 注册家长账号并自动建一个家庭；成功后再走设备登录把这台设备绑进去。 */
+    fun register(username: String, password: String, familyName: String?): JSONObject {
+        val body = JSONObject()
+            .put("username", username)
+            .put("password", password)
+            .put("tenantName", familyName ?: JSONObject.NULL)
+
+        return execute(buildRequest("POST", "/auth/register", body, withAuth = false))
+    }
+
+    /**
+     * 核对家长密码（退出登录前用）。走一次网页端登录，不带设备信息，不会改动本机的设备绑定；
+     * 密码错误抛 INVALID_CREDENTIALS，连续错误会触发账号锁定。
+     */
+    fun verifyPassword(username: String, password: String) {
+        val body = JSONObject()
+            .put("username", username)
+            .put("password", password)
+            .put("rememberMe", false)
+
+        execute(buildRequest("POST", "/auth/login", body, withAuth = false))
+    }
+
+    /** 作废本机的令牌链并清掉本地登录态；服务端出错也照样清本地，退出必须可靠。 */
+    fun logout() {
+        val token = credentials.refreshToken
+
+        if (token != null) {
+            val body = JSONObject()
+                .put("refreshToken", token)
+                .put("deviceId", credentials.deviceId)
+
+            runCatching { execute(buildRequest("POST", "/auth/logout", body, withAuth = false)) }
+        }
+
+        accessToken = null
+        credentials.clearSessionKeepIdentity()
+    }
+
+    /**
+     * 冷启动时静默恢复会话。服务端拒绝才算失效（清令牌，保留用户名与本地数据）；
+     * 连不上服务器属于网络问题，原样抛 [IOException] 让调用方提示重试，登录态不动。
+     */
     fun restoreSession(): Boolean = try {
         refreshAccessToken()
         true
@@ -69,6 +111,10 @@ class ApiClient(
     }
 
     fun getManifest(): JSONObject = execute(buildRequest("GET", "/sync/manifest"))
+
+    /** 查有没有新版本。匿名接口：登录页就要能提示升级。 */
+    fun getLatestRelease(versionCode: Int): JSONObject =
+        execute(buildRequest("GET", "/app/latest?versionCode=$versionCode", withAuth = false))
 
     fun getRules(): JSONObject = execute(buildRequest("GET", "/sync/rules"))
 
@@ -86,6 +132,9 @@ class ApiClient(
     fun uploadEvents(payload: JSONObject): JSONObject =
         execute(buildRequest("POST", "/events/batch", payload))
 
+    fun submitReview(payload: JSONObject): JSONObject =
+        execute(buildRequest("POST", "/sync/reviews", payload))
+
     private fun refreshAccessToken(): String = synchronized(refreshLock) {
         val token = credentials.refreshToken ?: throw ApiException(401, "TOKEN_REVOKED", "本地没有登录态")
 
@@ -93,7 +142,17 @@ class ApiClient(
             .put("refreshToken", token)
             .put("deviceId", credentials.deviceId)
 
-        val response = execute(buildRequest("POST", "/auth/refresh", body, withAuth = false))
+        val response = try {
+            execute(buildRequest("POST", "/auth/refresh", body, withAuth = false))
+        } catch (error: ApiException) {
+            // 服务端明确拒绝（被远程登出、令牌过期、设备解绑）才清本地登录态；
+            // 网络问题不算，下次还能再试。
+            if (error.status == 401 || error.status == 403 || error.status == 404) {
+                credentials.clearSessionKeepIdentity()
+                onSessionLost()
+            }
+            throw error
+        }
 
         credentials.rotateRefreshToken(response.getString("refreshToken"), expiryFrom(response))
 

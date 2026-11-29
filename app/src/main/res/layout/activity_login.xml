@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  电视端适配要点（开发文档 7.5）：字号 ≥ 24sp，焦点目标 ≥ 48dp，
-  四周留 5% 安全边距（电视过扫描）。
+  登录 / 注册页（竖屏 / 手机、平板）。电视端适配要点（开发文档 7.5）：字号 ≥ 24sp，焦点目标 ≥ 48dp，
+  四周留 5% 安全边距。家长管理后台不常驻页面，点按钮才弹二维码对话框。
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -28,9 +28,11 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/subtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:gravity="center"
             android:text="@string/login_subtitle"
             android:textSize="20sp"
             android:alpha="0.75" />
@@ -76,6 +78,45 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/confirmPasswordLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:hint="@string/register_confirm_password"
+            android:visibility="gone"
+            app:endIconMode="password_toggle"
+            app:endIconContentDescription="@string/login_show_password">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/confirmPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:textSize="24sp"
+                android:inputType="textPassword"
+                android:imeOptions="actionNext"
+                android:singleLine="true" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/familyNameLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:hint="@string/register_family_name"
+            android:visibility="gone">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/familyName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:textSize="24sp"
+                android:inputType="text"
+                android:singleLine="true" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/deviceNameLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -103,12 +144,24 @@
             android:text="@string/login_remember"
             android:textSize="22sp" />
 
+        <!-- 注册时须单独勾选：用户协议 + 隐私政策 + 儿童个人信息保护规则（合规清单 §1） -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/agreement"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:visibility="gone"
+            android:text="@string/register_agreement"
+            android:textSize="18sp" />
+
         <TextView
             android:id="@+id/error"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:textSize="20sp"
+            android:textColor="@color/feedback_warning"
             android:visibility="gone"
             android:accessibilityLiveRegion="polite" />
 
@@ -120,6 +173,25 @@
             android:minHeight="56dp"
             android:textSize="24sp"
             android:text="@string/login_submit" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/modeToggle"
+            style="@style/Widget.StudyCloud.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:textSize="20sp"
+            android:text="@string/login_switch_to_register" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/adminButton"
+            style="@style/Widget.StudyCloud.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:textSize="20sp"
+            android:text="@string/login_admin_button" />
 
     </LinearLayout>
 </ScrollView>

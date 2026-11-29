@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 焦点环：琥珀色粗描边，深色主色底上也醒目；无焦点时透明 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/focus_ring" />
+    <item android:color="@android:color/transparent" />
+</selector>

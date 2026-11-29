@@ -4,10 +4,10 @@
 |---|---|
 | 应用名称 | StudyCloud |
 | 应用包名 | `com.studycloud.tv` |
-| 版本 | 0.1.0 |
+| 版本 | 0.1.1 |
 | 最低系统版本 | Android 6.0（API 23） |
 | 目标系统版本 | Android 15（API 35） |
-| 更新日期 | 2026-11-12 |
+| 更新日期 | 2026-11-29 |
 
 > 本清单由 `app/src/main/AndroidManifest.xml` 与 `app/build.gradle.kts` 逐条核对生成。
 > **改动权限或依赖后必须同步本文件**，应用商店会比对实际 APK 与提审清单。
@@ -27,6 +27,7 @@
 | `FOREGROUND_SERVICE`<br>`FOREGROUND_SERVICE_SPECIAL_USE` | 计时服务需在孩子看电视期间持续运行；设为前台服务是系统要求，否则会被后台清理 | 安装时授予 |
 | `POST_NOTIFICATIONS` | 显示前台服务的常驻通知（系统强制要求前台服务可见），以及「剩余时长不足」提醒 | 首次启动计时服务时弹窗 |
 | `RECEIVE_BOOT_COMPLETED` | 开机后自动恢复计时，防止重启绕过管控 | 安装时授予 |
+| `REQUEST_INSTALL_PACKAGES` | 电视没有应用商店，新版本只能由 App 自己下载 APK 后拉起系统安装器（`AppUpdater`）。只安装平台后台登记、可选 SHA-256 校验的本应用升级包，不安装任何第三方应用 | 首次点「立即升级」时跳系统「允许安装未知应用」页面，由用户手动开启 |
 
 **`FOREGROUND_SERVICE_SPECIAL_USE` 的用途说明**：manifest 中已声明
 `PROPERTY_SPECIAL_USE_FGS_SUBTYPE = "parental_control"`。提审时需提交的理由是：
@@ -40,7 +41,10 @@
 | 权限 | 用途 | 拒绝后的降级行为 |
 |---|---|---|
 | `SYSTEM_ALERT_WINDOW`<br>（显示在其他应用上层） | 时长用尽时在播放画面上覆盖答题提示 | 改为跳转到 App 内答题页。部分电视固件会把跳转视为切换应用，孩子可按返回键回到播放画面，**管控强度下降** |
-| `PACKAGE_USAGE_STATS`<br>（使用情况访问） | 判断当前前台是不是视频应用，**只有在看视频时才扣减时长**——孩子在看课本 App 不应被计时 | 降级为「只要亮屏就计时」，计时偏严 |
+| `PACKAGE_USAGE_STATS`<br>（使用情况访问） | 判断当前前台是不是视频应用，**只有在看视频时才扣减时长**——孩子在看课本 App 不应被计时；管控期间识别系统设置 / 卸载界面并拦截 | 降级为「只要亮屏就计时」，计时偏严；无法拦截设置页 |
+| 设备管理器<br>（`BIND_DEVICE_ADMIN`，`res/xml/device_admin.xml`） | 激活后系统拒绝卸载本应用，防止孩子直接卸载绕过管控。**不申请任何设备策略**（不锁屏、不擦除、不改密码） | 孩子可直接卸载，管控失效 |
+
+以上四项（含 `POST_NOTIFICATIONS`）在登录后的「管控权限设置」页集中引导，每项均可跳过。
 
 ### 1.3 关于「使用情况访问」的特别说明
 
@@ -78,6 +82,7 @@
 | AndroidX Activity KTX | 1.9.3 | Google | 页面生命周期 | 否 | Apache-2.0 |
 | AndroidX ConstraintLayout | 2.1.4 | Google | 界面布局 | 否 | Apache-2.0 |
 | AndroidX Security Crypto | 1.1.0-alpha06 | Google | **本地加密存储登录凭据**（`EncryptedSharedPreferences`） | 否，仅本地加密 | Apache-2.0 |
+| ZXing Core | 3.5.2 | ZXing 项目 | 登录页生成家长后台地址的二维码，纯本地计算，不联网 | 否 | Apache-2.0 |
 | AndroidX WorkManager | 2.9.1 | Google | 后台同步任务调度 | 否 | Apache-2.0 |
 | Material Components | 1.12.0 | Google | 界面组件 | 否 | Apache-2.0 |
 | OkHttp | 4.12.0 | Square | HTTP 客户端，**仅与本产品自有服务器通信** | 否 | Apache-2.0 |
@@ -101,7 +106,7 @@
 | 开机自启动 | **是** | 用于恢复计时，防止重启绕过管控；由家长在首次配置时知悉并同意 |
 | 关联启动其他应用 | 否 | 不拉起任何第三方应用 |
 | 被其他应用唤醒 | 否 | 未导出任何可供外部调用的组件（`LoginActivity` 的 `exported` 仅用于桌面图标） |
-| 后台常驻 | **是** | 前台服务，有常驻通知，用户可见可关闭 |
+| 后台常驻 | **是** | 前台服务，有常驻通知，用户可见可关闭。服务被系统或厂商清理后，由非精确闹钟（每 2 分钟，不申请 `SCHEDULE_EXACT_ALARM`）与亮屏广播自动恢复；只恢复本应用的计时服务，不拉起任何其他应用 |
 
 ---
 

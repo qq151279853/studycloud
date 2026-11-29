@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  选择题的一个选项：左侧单选 / 多选指示器 + 文字。
+  整行可聚焦、可点击；选中态用浅色底 + 主色描边，焦点态加粗描边（电视上焦点是唯一的位置线索）。
+  指示器通过 duplicateParentState 跟随整行的 selected 状态。
+  文字多行时顶对齐：指示器钉在第一行旁边，文字左对齐，不随行数变化位置。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/tv_option_height"
+    android:orientation="horizontal"
+    android:gravity="top"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp"
+    android:focusable="true"
+    android:clickable="true"
+    android:background="@drawable/option_row_background">
+
+    <ImageView
+        android:id="@+id/indicator"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginTop="3dp"
+        android:duplicateParentState="true"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="16dp"
+        android:gravity="start"
+        android:textAlignment="viewStart"
+        android:textSize="24sp"
+        android:lineSpacingMultiplier="1.15"
+        android:textColor="?attr/colorOnSurface" />
+
+</LinearLayout>

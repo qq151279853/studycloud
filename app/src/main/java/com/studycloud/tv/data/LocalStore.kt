@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.studycloud.gate.BankChecksum
 import com.studycloud.gate.DayLedger
 import com.studycloud.gate.ExtraPool
 import com.studycloud.gate.GateEvent
@@ -11,10 +12,9 @@ import com.studycloud.gate.GateStore
 import com.studycloud.gate.Question
 import com.studycloud.gate.QuestionType
 import java.util.UUID
-import java.security.MessageDigest
 import org.json.JSONObject
 
-data class PendingEvent(val clientEventId: String, val payload: JSONObject)
+data class PendingEvent(val clientEventId: String, val payload: JSONObject, val occurredAtMillis: Long)
 
 /**
  * 设备本地存储：账本、加练池、题库缓存、事件队列。
@@ -105,10 +105,41 @@ class LocalStore(context: Context, private val appVersion: String) :
             """.trimIndent(),
         )
         db.execSQL("CREATE INDEX ix_event_queue_pending ON event_queue (uploaded_at, occurred_at)")
+        createDeviceStateTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // M2 只有一个版本；后续升级在这里按版本号逐步迁移，禁止 drop 用户数据。
+        // 按版本号逐步迁移，禁止 drop 用户数据
+        if (oldVersion < 2) createDeviceStateTable(db)
+    }
+
+    private fun createDeviceStateTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS device_state (
+                key   TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+    }
+
+    // ---- 家长在后台对本设备下发的指令状态 ----
+
+    fun deviceState(key: String): String? = readableDatabase
+        .rawQuery("SELECT value FROM device_state WHERE key = ?", arrayOf(key))
+        .use { if (it.moveToFirst()) it.getString(0) else null }
+
+    fun saveDeviceState(key: String, value: String) {
+        writableDatabase.insertWithOnConflict(
+            "device_state",
+            null,
+            ContentValues().apply {
+                put("key", key)
+                put("value", value)
+            },
+            SQLiteDatabase.CONFLICT_REPLACE,
+        )
     }
 
     fun appVersion(): String = appVersion
@@ -252,13 +283,14 @@ class LocalStore(context: Context, private val appVersion: String) :
                 )
             }
 
+            val checksum = computeChecksum(this@transaction, bankId)
             insertWithOnConflict(
                 "banks",
                 null,
                 ContentValues().apply {
                     put("bank_id", bankId)
                     put("version", version)
-                    put("checksum", computeChecksum(this@transaction, bankId))
+                    put("checksum", checksum)
                     put("corrupt", 0)
                 },
                 SQLiteDatabase.CONFLICT_REPLACE,
@@ -326,11 +358,11 @@ class LocalStore(context: Context, private val appVersion: String) :
             answers = json.optJSONArray("answers")?.let { array ->
                 (0 until array.length()).map { array.getString(it) }
             } ?: emptyList(),
-            modelAnswer = json.optString("modelAnswer").ifEmpty { null },
-            rubric = json.optString("rubric").ifEmpty { null },
+            modelAnswer = json.optNullableString("modelAnswer"),
+            rubric = json.optNullableString("rubric"),
             passScore = if (json.isNull("passScore")) null else json.optInt("passScore"),
             difficulty = json.optInt("difficulty", 2),
-            tip = json.optString("tip").ifEmpty { null },
+            tip = json.optNullableString("tip"),
         )
     }.getOrNull()
 
@@ -402,13 +434,13 @@ class LocalStore(context: Context, private val appVersion: String) :
 
     fun takePendingEvents(limit: Int): List<PendingEvent> = readableDatabase
         .rawQuery(
-            "SELECT client_event_id, payload FROM event_queue WHERE uploaded_at IS NULL ORDER BY occurred_at LIMIT ?",
+            "SELECT client_event_id, payload, occurred_at FROM event_queue WHERE uploaded_at IS NULL ORDER BY occurred_at LIMIT ?",
             arrayOf(limit.toString()),
         )
         .use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    add(PendingEvent(cursor.getString(0), JSONObject(cursor.getString(1))))
+                    add(PendingEvent(cursor.getString(0), JSONObject(cursor.getString(1)), cursor.getLong(2)))
                 }
             }
         }
@@ -433,21 +465,25 @@ class LocalStore(context: Context, private val appVersion: String) :
         }
     }
 
+    /** 与服务端一致的内容校验和，算法在 core-gate 的 [BankChecksum]，有测试锁住。 */
     private fun computeChecksum(db: SQLiteDatabase, bankId: String): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-
-        db.rawQuery(
-            "SELECT question_id, payload FROM questions WHERE bank_id = ? ORDER BY question_id",
+        val questions = db.rawQuery(
+            "SELECT question_id, payload FROM questions WHERE bank_id = ?",
             arrayOf(bankId),
         ).use { cursor ->
-            while (cursor.moveToNext()) {
-                digest.update(cursor.getString(0).toByteArray())
-                digest.update(cursor.getString(1).toByteArray())
+            buildList {
+                while (cursor.moveToNext()) {
+                    parseQuestion(cursor.getString(0), bankId, cursor.getString(1))?.let(::add)
+                }
             }
         }
 
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return BankChecksum.forQuestions(questions)
     }
+
+    /** Android 自带的 org.json 对 JSON null 的 optString 返回字符串 "null"，必须先判空。 */
+    private fun JSONObject.optNullableString(name: String): String? =
+        if (isNull(name)) null else optString(name).ifEmpty { null }
 
     private inline fun <T> SQLiteDatabase.transaction(body: SQLiteDatabase.() -> T): T {
         beginTransaction()
@@ -462,7 +498,7 @@ class LocalStore(context: Context, private val appVersion: String) :
 
     private companion object {
         const val DATABASE_NAME = "studycloud.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
         const val RETENTION_MILLIS = 30L * 24 * 60 * 60 * 1000
     }
 }

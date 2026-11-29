@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="feedback_warning">#FBBF24</color>
+    <color name="feedback_success">#4ADE80</color>
+    <color name="button_focused">#B39DDB</color>
+    <color name="focus_ring">#FFD54F</color>
+</resources>

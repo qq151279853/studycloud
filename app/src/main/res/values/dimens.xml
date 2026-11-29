@@ -4,4 +4,11 @@
     <dimen name="tv_safe_margin">48dp</dimen>
     <dimen name="tv_option_height">64dp</dimen>
     <dimen name="tv_option_gap">12dp</dimen>
+    <!-- 横屏时右侧操作按钮列的宽度，按钮不通栏 -->
+    <dimen name="tv_action_column">320dp</dimen>
+    <!-- 横屏首页一排操作按钮里每个按钮的宽度 -->
+    <dimen name="tv_action_button">260dp</dimen>
+    <!-- 横屏登录表单的宽度与最小高度（让表单在 1080p 电视上垂直居中） -->
+    <dimen name="tv_form_width">640dp</dimen>
+    <dimen name="tv_login_min_height">480dp</dimen>
 </resources>

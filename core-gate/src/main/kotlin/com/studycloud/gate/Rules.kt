@@ -42,6 +42,9 @@ data class RuleSnapshot(
 
     val sessionRewardSeconds: Int get() = Math.round(sessionMinutes * 60).toInt()
 
+    /** 一组题里至少要答对几道才算通过。 */
+    val requiredCorrect: Int get() = kotlin.math.ceil(questionsPerRound * passRatio).toInt()
+
     fun rewardSecondsFor(difficulty: Int): Int {
         val index = (difficulty - 1).coerceIn(0, difficultyRewards.lastIndex)
         return Math.round(difficultyRewards[index] * 60).toInt()

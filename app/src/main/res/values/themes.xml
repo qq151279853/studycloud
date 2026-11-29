@@ -2,5 +2,20 @@
 <resources>
     <style name="Theme.StudyCloud" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">?attr/colorSurface</item>
+        <!-- 电视上焦点是唯一的位置线索：所有按钮统一带醒目的焦点态 -->
+        <item name="materialButtonStyle">@style/Widget.StudyCloud.Button</item>
+        <item name="borderlessButtonStyle">@style/Widget.StudyCloud.Button.Text</item>
+    </style>
+
+    <style name="Widget.StudyCloud.Button" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/button_bg_tint</item>
+        <item name="strokeColor">@color/button_stroke</item>
+        <item name="strokeWidth">3dp</item>
+    </style>
+
+    <style name="Widget.StudyCloud.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="backgroundTint">@color/text_button_bg_tint</item>
+        <item name="strokeColor">@color/button_stroke</item>
+        <item name="strokeWidth">3dp</item>
     </style>
 </resources>

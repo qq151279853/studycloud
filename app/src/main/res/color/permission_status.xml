@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 已开启=启用态绿色，未开启=禁用态红色；状态同时有文字，不只靠颜色区分 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="true" android:color="@color/feedback_success" />
+    <item android:color="@color/feedback_warning" />
+</selector>

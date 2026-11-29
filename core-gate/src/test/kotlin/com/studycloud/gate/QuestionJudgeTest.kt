@@ -123,4 +123,17 @@ class QuestionJudgeTest {
         assertTrue(picker.isExtra(extraDue = 2, roundComplete = true))
         assertFalse(picker.isExtra(extraDue = 0, roundComplete = true))
     }
+
+    @Test
+    fun `extra questions never pick subjective ones`() {
+        val subjective = Question("s", "bank", QuestionType.SUBJECTIVE, "作文", modelAnswer = "范文")
+        val single = Question("a", "bank", QuestionType.SINGLE, "单选", options = listOf("甲", "乙"), answerIndex = 0)
+        val picker = QuestionPicker(kotlin.random.Random(1))
+
+        repeat(20) {
+            assertEquals(single, picker.pick(listOf(subjective, single), emptySet(), extraDue = 2, extra = true))
+        }
+        // 已经问过的也只在客观题里重复，不会退回去抽主观题
+        assertEquals(single, picker.pick(listOf(subjective, single), setOf("a"), extraDue = 2, extra = true))
+    }
 }

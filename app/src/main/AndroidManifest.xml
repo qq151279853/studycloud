@@ -8,11 +8,31 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- 电视没有应用商店，升级只能自己下载 APK 后拉起系统安装器 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 可选权限：缺失时降级，不阻断启动（见 README 权限矩阵） -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
+
+    <!-- 答完题要把刚才被打断的视频应用拉回前台：Android 11 起查其他应用的启动意图需要声明可见性 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
+        <!-- 回桌面：查谁是桌面，以及已知品牌桌面（见 TvHome） -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <package android:name="com.tianci.movieplatform" />
+    </queries>
 
     <!-- 电视没有触摸屏；不声明会导致在 TV 上不可见 -->
     <uses-feature
@@ -48,6 +68,48 @@
             android:launchMode="singleTask"
             android:excludeFromRecents="true" />
 
+        <activity
+            android:name=".setup.SetupActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.StatusActivity"
+            android:exported="false"
+            android:launchMode="singleTask" />
+
+        <activity
+            android:name=".ui.BlockedActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true" />
+
+        <!-- 开机恢复管控；BOOT_COMPLETED 是系统广播，必须 exported -->
+        <receiver
+            android:name=".gate.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 看门狗闹钟的接收端：待机清理把服务杀掉后由它拉起（见 Keepalive）；只收本应用的显式 Intent -->
+        <receiver
+            android:name=".gate.WatchdogReceiver"
+            android:exported="false" />
+
+        <!-- 设备管理器：激活后系统拒绝卸载。不申请任何策略，见 res/xml/device_admin.xml -->
+        <receiver
+            android:name=".gate.AdminReceiver"
+            android:permission="android.permission.BIND_DEVICE_ADMIN"
+            android:exported="true">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".gate.GateService"
             android:exported="false"
@@ -56,6 +118,17 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="parental_control" />
         </service>
+
+        <!-- 把下载好的升级包交给系统安装器；只暴露应用私有下载目录（res/xml/file_paths.xml） -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- 用 Configuration.Provider 做按需初始化，必须移除默认初始化器，
              否则自定义 WorkerFactory 不会生效，SyncWorker 拿不到依赖。 -->

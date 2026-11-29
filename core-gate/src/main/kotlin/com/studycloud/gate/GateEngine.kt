@@ -1,7 +1,6 @@
 package com.studycloud.gate
 
 import kotlin.math.abs
-import kotlin.math.ceil
 
 /**
  * 单调时钟。**所有时长累计都必须走这里**——孩子改系统时间不应该影响计时。
@@ -36,6 +35,10 @@ class GateEngine(
     var rules: RuleSnapshot = rules
         private set
 
+    /** 家长在后台解除了管控：不计时、不弹题、不拦设置，直到家长恢复。 */
+    @Volatile
+    var controlSuspended: Boolean = false
+
     private var lastTickElapsed: Long = clock.elapsedRealtimeMillis()
 
     val pendingEvents: MutableList<GateEvent> = mutableListOf()
@@ -68,7 +71,7 @@ class GateEngine(
         lastTickElapsed = now
 
         if (deltaSeconds <= 0 || deltaSeconds > MAX_TICK_SECONDS) return
-        if (!context.isConsuming) return
+        if (controlSuspended || !context.isConsuming) return
 
         val ledger = store.loadLedger()
         val consumed = minOf(deltaSeconds, ledger.balanceSeconds)
@@ -88,6 +91,8 @@ class GateEngine(
     /** 当前应处于哪个状态。 */
     fun evaluate(moment: LocalMoment, context: ForegroundContext): GateState {
         ensureToday(moment)
+
+        if (controlSuspended) return GateState.IDLE
 
         val controlled = rules.isControlledAt(moment)
 
@@ -116,7 +121,7 @@ class GateEngine(
     fun judge(round: RoundState): RoundOutcome = when (rules.playMode) {
         PlayMode.ROUND -> when {
             round.normalCount < rules.questionsPerRound -> RoundOutcome.InProgress
-            round.correctCount >= requiredCorrect() -> RoundOutcome.Passed(round.answered.filter { it.correct })
+            round.correctCount >= rules.requiredCorrect -> RoundOutcome.Passed(round.answered.filter { it.correct })
             else -> RoundOutcome.Failed
         }
 
@@ -203,8 +208,6 @@ class GateEngine(
         pendingEvents.clear()
         return drained
     }
-
-    private fun requiredCorrect(): Int = ceil(rules.questionsPerRound * rules.passRatio).toInt()
 
     companion object {
         /** 单次 tick 的跨度上限，超过视为休眠唤醒。 */

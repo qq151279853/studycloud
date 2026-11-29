@@ -254,4 +254,23 @@ class GateEngineTest {
         gate.ensureToday(moment(day = "2026-11-13"))
         assertTrue(gate.drainEvents().isEmpty())
     }
+
+    // 家长在后台解除管控：余额为 0 也不弹题，看电视也不扣时长；恢复后照常
+    @Test
+    fun `suspended control neither prompts nor consumes`() {
+        val clock = FakeClock()
+        val (gate, _) = engine(ledger = DayLedger("2026-11-12", balanceSeconds = 10), clock = clock)
+        gate.controlSuspended = true
+
+        repeat(30) {
+            clock.advanceSeconds(1)
+            gate.onTick(ForegroundContext.watching())
+        }
+
+        assertEquals(10, gate.ledger().balanceSeconds)
+        assertEquals(GateState.IDLE, gate.evaluate(moment(), ForegroundContext.watching()))
+
+        gate.controlSuspended = false
+        assertEquals(GateState.WATCHING, gate.evaluate(moment(), ForegroundContext.watching()))
+    }
 }
